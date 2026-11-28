@@ -187,7 +187,7 @@
  }
  
  void TabStripModel::StopMRUCycling() {
-@@ -4703,23 +4747,10 @@ void TabStripModel::SelectRelativeTab(Ta
+@@ -4703,27 +4747,14 @@ void TabStripModel::SelectRelativeTab(Ta
    // confident it won't be triggered.
    DCHECK(!start_group.has_value() || !IsGroupCollapsed(start_group.value()));
  
@@ -211,6 +211,12 @@
 +  while (index != start_index && !IsTabEligibleForSequentialCycling(index)) {
      index = (index + count() + delta) % count();
    }
+ 
+-  if (!is_tab_invalid(index)) {
++  if (IsTabEligibleForSequentialCycling(index)) {
+     ActivateTabAt(index, detail);
+   }
+ }
  
 --- a/chrome/browser/ui/browser_commands.h
 +++ b/chrome/browser/ui/browser_commands.h

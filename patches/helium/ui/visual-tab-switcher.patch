@@ -465,7 +465,7 @@
 +}
 +
 +bool ThumbnailTabHelper::IsVisualTabSwitcherEnabled() const {
-+  const content::WebContents* contents = web_contents();
++  content::WebContents* contents = web_contents();
 +  if (!contents) {
 +    return false;
 +  }
@@ -1073,7 +1073,7 @@
 +        ui::kColorDialogBackground, kPopupCornerRadius, kPopupBorderThickness));
 +    SetBorder(views::CreatePaddedBorder(
 +        views::CreateRoundedRectBorder(kPopupBorderThickness,
-+                                       kPopupCornerRadius, kColorBubbleBorder),
++                                       kPopupCornerRadius, ui::kColorBubbleBorder),
 +        gfx::Insets(kPopupPadding)));
 +    GetViewAccessibility().SetRole(ax::mojom::Role::kDialog);
 +    GetViewAccessibility().SetName(
@@ -1200,7 +1200,7 @@
 +    preview_container->SetBackground(views::CreateRoundedRectBackground(
 +        ui::kColorSysSurface3, kCardPreviewCornerRadius, 1));
 +    preview_container->SetBorder(views::CreateRoundedRectBorder(
-+        1, kCardPreviewCornerRadius, kColorBubbleBorder));
++        1, kCardPreviewCornerRadius, ui::kColorBubbleBorder));
 +
 +    auto placeholder = std::make_unique<views::ImageView>();
 +    placeholder->SetImage(favicon);
@@ -1243,7 +1243,7 @@
 +
 +    AddChildView(std::move(info_row));
 +
-+    UpdateVisualState();
++    UpdateSelectionStyle();
 +  }
 +
 +  ~TabCardView() override = default;
@@ -1258,7 +1258,7 @@
 +      return;
 +    }
 +    selected_ = selected;
-+    UpdateVisualState();
++    UpdateSelectionStyle();
 +  }
 +
 +  void SetThumbnail(const gfx::ImageSkia& image) {
@@ -1269,7 +1269,7 @@
 +  // views::Button:
 +  void StateChanged(ButtonState old_state) override {
 +    views::Button::StateChanged(old_state);
-+    UpdateVisualState();
++    UpdateSelectionStyle();
 +  }
 +
 + private:
@@ -1280,7 +1280,7 @@
 +    }
 +  }
 +
-+  void UpdateVisualState() {
++  void UpdateSelectionStyle() {
 +    const bool hovered = GetState() == STATE_HOVERED || GetState() == STATE_PRESSED;
 +    if (selected_) {
 +      SetBackground(views::CreateRoundedRectBackground(
@@ -1378,7 +1378,7 @@
 +    auto* text_col_ptr = AddChildView(std::move(text_col));
 +    layout->SetFlexForView(text_col_ptr, 1);
 +
-+    UpdateVisualState();
++    UpdateSelectionStyle();
 +  }
 +
 +  ~TabListItemView() override = default;
@@ -1393,13 +1393,13 @@
 +      return;
 +    }
 +    selected_ = selected;
-+    UpdateVisualState();
++    UpdateSelectionStyle();
 +  }
 +
 +  // views::Button:
 +  void StateChanged(ButtonState old_state) override {
 +    views::Button::StateChanged(old_state);
-+    UpdateVisualState();
++    UpdateSelectionStyle();
 +  }
 +
 + private:
@@ -1410,7 +1410,7 @@
 +    }
 +  }
 +
-+  void UpdateVisualState() {
++  void UpdateSelectionStyle() {
 +    const bool hovered = GetState() == STATE_HOVERED || GetState() == STATE_PRESSED;
 +    if (selected_) {
 +      SetBackground(views::CreateRoundedRectBackground(
@@ -1945,7 +1945,7 @@
 +  preview_frame->SetBackground(views::CreateRoundedRectBackground(
 +      ui::kColorSysSurface3, kListPreviewCornerRadius, 1));
 +  preview_frame->SetBorder(views::CreateRoundedRectBorder(
-+      1, kListPreviewCornerRadius, kColorBubbleBorder));
++      1, kListPreviewCornerRadius, ui::kColorBubbleBorder));
 +
 +  auto placeholder = std::make_unique<views::ImageView>();
 +  placeholder->SetImageSize(
