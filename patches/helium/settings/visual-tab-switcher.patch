@@ -1,0 +1,114 @@
+--- a/chrome/app/settings_strings.grdp
++++ b/chrome/app/settings_strings.grdp
+@@ -336,6 +336,12 @@
+     <message name="IDS_SETTINGS_CYCLE_TABS_IN_MRU_ORDER" desc="Label for the checkbox which enables or disables cycling through tabs in MRU order when using Ctrl+Tab.">
+       Cycle through tabs in most recently used order with Ctrl+Tab
+     </message>
++    <message name="IDS_SETTINGS_VISUAL_TAB_SWITCHER" desc="Label for the toggle which enables or disables the visual tab switcher overlay when cycling through tabs with Ctrl+Tab.">
++      Show visual tab switcher with Ctrl+Tab
++    </message>
++    <message name="IDS_SETTINGS_VISUAL_TAB_SWITCHER_LIST" desc="Label for the toggle which switches the visual tab switcher layout from a horizontal thumbnail strip to a vertical list with a side preview.">
++      Show visual tab switcher as a list
++    </message>
+     <message name="IDS_SETTINGS_KEEP_PINS" desc="Label for the toggle which makes all windows and sessions keep the same pinned tabs.">
+       Keep pinned tabs across windows and sessions
+     </message>
+--- a/chrome/app/generated_resources.grd
++++ b/chrome/app/generated_resources.grd
+@@ -1920,6 +1920,12 @@ are declared in tools/grit/grit_args.gni
+       <message name="IDS_SHORTCUT_COMMAND_SELECT_PREVIOUS_TAB" desc="Command name shown on the Settings shortcuts page for selecting the previous tab.">
+         Previous tab
+       </message>
++      <message name="IDS_SHORTCUT_COMMAND_CYCLE_TO_NEXT_TAB" desc="Command name shown on the Settings shortcuts page for cycling to the next tab (respecting MRU order and the visual tab switcher).">
++        Cycle to next tab
++      </message>
++      <message name="IDS_SHORTCUT_COMMAND_CYCLE_TO_PREV_TAB" desc="Command name shown on the Settings shortcuts page for cycling to the previous tab (respecting MRU order and the visual tab switcher).">
++        Cycle to previous tab
++      </message>
+       <message name="IDS_SHORTCUT_COMMAND_FOCUS_LOCATION" desc="Command name shown on the Settings shortcuts page for focusing the address bar.">
+         Focus address bar
+       </message>
+--- a/chrome/browser/ui/browser_shortcuts/browser_shortcut_metadata.cc
++++ b/chrome/browser/ui/browser_shortcuts/browser_shortcut_metadata.cc
+@@ -131,11 +131,13 @@ std::optional<BrowserShortcutCommandLabe
+     case IDC_RESTORE_TAB:
+       return Label(IDS_RESTORE_TAB);
+     case IDC_SELECT_NEXT_TAB:
+-    case IDC_CYCLE_TO_NEXT_TAB:
+       return Label(IDS_SHORTCUT_COMMAND_SELECT_NEXT_TAB);
++    case IDC_CYCLE_TO_NEXT_TAB:
++      return Label(IDS_SHORTCUT_COMMAND_CYCLE_TO_NEXT_TAB);
+     case IDC_SELECT_PREVIOUS_TAB:
+-    case IDC_CYCLE_TO_PREV_TAB:
+       return Label(IDS_SHORTCUT_COMMAND_SELECT_PREVIOUS_TAB);
++    case IDC_CYCLE_TO_PREV_TAB:
++      return Label(IDS_SHORTCUT_COMMAND_CYCLE_TO_PREV_TAB);
+     case IDC_SELECT_LAST_TAB:
+       return Label(IDS_SHORTCUT_COMMAND_SELECT_LAST_TAB);
+     case IDC_SELECT_TAB_0:
+--- a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
++++ b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+@@ -637,6 +637,8 @@ void AddAppearanceStrings(content::WebUI
+       {"systemMode", IDS_NTP_CUSTOMIZE_CHROME_COLOR_SCHEME_MODE_SYSTEM_LABEL},
+       {"openNewTabNextToActive", IDS_SETTINGS_NEW_TAB_NEXT_TO_ACTIVE_BUTTON},
+       {"cycleTabsInMRUOrder", IDS_SETTINGS_CYCLE_TABS_IN_MRU_ORDER},
++      {"visualTabSwitcher", IDS_SETTINGS_VISUAL_TAB_SWITCHER},
++      {"visualTabSwitcherList", IDS_SETTINGS_VISUAL_TAB_SWITCHER_LIST},
+       {"roundedFrame", IDS_SETTINGS_ROUNDED_FRAME},
+       {"nativeFrameMaterials", IDS_SETTINGS_NATIVE_FRAME_MATERIALS},
+       {"nativeFrameMaterialsDescription",
+--- a/chrome/browser/resources/settings/appearance_page/appearance_behavior_page.html
++++ b/chrome/browser/resources/settings/appearance_page/appearance_behavior_page.html
+@@ -1,4 +1,8 @@
+-<style include="cr-shared-style settings-shared"></style>
++<style include="cr-shared-style settings-shared">
++  .indented-toggle {
++    padding-inline-start: calc(var(--cr-section-padding) + 16px);
++  }
++</style>
+ <settings-section page-title="$i18n{behaviorPageTitle}">
+ 
+   <settings-toggle-button id="newTabNextToActive"
+@@ -11,6 +15,18 @@
+       label="$i18n{cycleTabsInMRUOrder}">
+   </settings-toggle-button>
+ 
++  <settings-toggle-button class="hr" id="visualTabSwitcher"
++      pref-key="helium.browser.visual_tab_switcher"
++      label="$i18n{visualTabSwitcher}"
++      on-checked-changed="onVisualTabSwitcherChanged_">
++  </settings-toggle-button>
++
++  <settings-toggle-button class="indented-toggle" id="visualTabSwitcherList"
++      pref-key="helium.browser.visual_tab_switcher_list"
++      label="$i18n{visualTabSwitcherList}"
++      disabled="[[!visualTabSwitcherEnabled_]]">
++  </settings-toggle-button>
++
+   <settings-toggle-button class="hr" id="shiftRightClickContextMenu"
+       pref-key="helium.browser.shift_right_click_context_menu"
+       label="$i18n{shiftRightClickContextMenu}">
+--- a/chrome/browser/resources/settings/appearance_page/appearance_behavior_page.ts
++++ b/chrome/browser/resources/settings/appearance_page/appearance_behavior_page.ts
+@@ -17,6 +17,21 @@ export class AppearanceBehaviorPageEleme
+   static get template() {
+     return getTemplate();
+   }
++
++  static get properties() {
++    return {
++      visualTabSwitcherEnabled_: {
++        type: Boolean,
++        value: true,
++      },
++    };
++  }
++
++  declare private visualTabSwitcherEnabled_: boolean;
++
++  private onVisualTabSwitcherChanged_(e: CustomEvent<{value: boolean}>) {
++    this.visualTabSwitcherEnabled_ = e.detail.value;
++  }
+ }
+ 
+ declare global {

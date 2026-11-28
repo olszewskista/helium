@@ -1489,6 +1489,36 @@
     "message": "Show loading progress in the address bar"
   },
   {
+    "name": "IDS_SETTINGS_VISUAL_TAB_SWITCHER",
+    "source": "chrome/app/settings_strings.grdp",
+    "context": "Label for the toggle which enables or disables the visual tab switcher overlay when cycling through tabs with Ctrl+Tab.",
+    "message": "Show visual tab switcher with Ctrl+Tab"
+  },
+  {
+    "name": "IDS_SETTINGS_VISUAL_TAB_SWITCHER_LIST",
+    "source": "chrome/app/settings_strings.grdp",
+    "context": "Label for the toggle which switches the visual tab switcher layout from a horizontal thumbnail strip to a vertical list with a side preview.",
+    "message": "Show visual tab switcher as a list"
+  },
+  {
+    "name": "IDS_SHORTCUT_COMMAND_CYCLE_TO_NEXT_TAB",
+    "source": "chrome/app/generated_resources.grd",
+    "context": "Command name shown on the Settings shortcuts page for cycling to the next tab (respecting MRU order and the visual tab switcher).",
+    "message": "Cycle to next tab"
+  },
+  {
+    "name": "IDS_SHORTCUT_COMMAND_CYCLE_TO_PREV_TAB",
+    "source": "chrome/app/generated_resources.grd",
+    "context": "Command name shown on the Settings shortcuts page for cycling to the previous tab (respecting MRU order and the visual tab switcher).",
+    "message": "Cycle to previous tab"
+  },
+  {
+    "name": "IDS_VISUAL_TAB_SWITCHER_TITLE",
+    "source": "chrome/app/generated_resources.grd",
+    "context": "Accessible title for the visual Ctrl+Tab tab switcher popup window.",
+    "message": "Switch tabs"
+  },
+  {
     "name": "IDS_HELIUM_APPROVE_UPDATE_MENU_ITEM",
     "source": "chrome/app/chromium_strings.grd",
     "context": "App menu item that installs a Helium update that couldn't be installed automatically. macOS may ask for an administrator password. Mac-only.",
