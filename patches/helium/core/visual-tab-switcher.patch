@@ -306,21 +306,21 @@
                bwi))
 --- a/chrome/browser/helium_flag_choices.h
 +++ b/chrome/browser/helium_flag_choices.h
-@@ -51,6 +51,8 @@ constexpr const char kHeliumNativeFrameM
-     "helium-native-frame-materials";
- constexpr const char kHeliumHidePageActionsCommandLine[] =
-     "helium-hide-page-actions";
+@@ -46,6 +46,8 @@ constexpr const char kHeliumSplitClientH
+     "helium-split-clienthello";
+ 
+ constexpr const char kHeliumUnifiedTabStripCommandLine[] = "unified-tab-strip";
 +constexpr const char kVisualTabSwitcherMaxTabsCommandLine[] =
 +    "visual-tab-switcher-max-tabs";
- }  // namespace helium
  
- #endif /* CHROME_BROWSER_HELIUM_FLAG_CHOICES_H_ */
+ constexpr const char kHeliumNativeFrameMaterialsCommandLine[] =
+     "helium-native-frame-materials";
 --- a/chrome/browser/helium_flag_entries.h
 +++ b/chrome/browser/helium_flag_entries.h
-@@ -100,5 +100,13 @@
-      "overflow instead of shrinking them further. Also lets you pin and unpin "
-      "tabs by dragging them. Helium flag.",
-      kOsDesktop, FEATURE_VALUE_TYPE(tabs::kTabStripUnification)},
+@@ -94,6 +94,14 @@
+      "bookmark star, page zoom, PWA install/open, local file access, and more. "
+      "Important actions and indicators will be missing. Helium flag.",
+      kOsDesktop, FEATURE_VALUE_TYPE(features::kHeliumHidePageActions)},
 +    {helium::kVisualTabSwitcherMaxTabsCommandLine,
 +     "Visual tab switcher maximum tabs",
 +     "Limits the number of tabs shown in the horizontal visual tab switcher "
@@ -329,5 +329,6 @@
 +     "Helium flag.",
 +     kOsDesktop,
 +     STRING_VALUE_TYPE(helium::kVisualTabSwitcherMaxTabsCommandLine, "-1")},
-     // platform
- #endif  // CHROME_BROWSER_HELIUM_FLAG_ENTRIES_H_
+     {helium::kHeliumUnifiedTabStripCommandLine,
+      "Scrollable horizontal tab strip",
+      "Enables the unified tab strip, which scrolls horizontal tabs when they "
