@@ -1,0 +1,101 @@
+# Copyright 2026 The Helium Authors
+# You can use, redistribute, and/or modify this source code under
+# the terms of the GPL-3.0 license that can be found in the LICENSE file.
+
+assert(!is_android)
+
+source_set("frame_corner_radius") {
+  sources = [
+    "frame_corner_radius.cc",
+    "frame_corner_radius.h",
+  ]
+
+  deps = [
+    "//build:buildflag_header_h",
+    "//chrome/browser/ui:layout_constants",
+  ]
+
+  if (is_mac) {
+    sources += [ "frame_corner_radius_mac.mm" ]
+  }
+}
+
+if (is_mac) {
+  source_set("fullscreen_window_controls_mac") {
+    sources = [
+      "fullscreen_window_controls_mac.h",
+      "fullscreen_window_controls_mac.mm",
+    ]
+    deps = [
+      "//base",
+      "//components/remote_cocoa/app_shim",
+    ]
+  }
+}
+
+source_set("native_frame_materials") {
+  sources = [
+    "native_frame_materials.cc",
+    "native_frame_materials.h",
+  ]
+
+  deps = [
+    "//chrome/browser/profiles:profile",
+    "//chrome/browser/ui:ui_features",
+    "//chrome/browser/ui/browser_window",
+    "//chrome/browser/ui/views/frame:browser_view_header",
+    "//chrome/common:constants",
+    "//components/prefs",
+    "//ui/views",
+  ]
+
+  if (is_mac) {
+    sources += [
+      "native_frame_materials_mac.h",
+      "native_frame_materials_mac.mm",
+    ]
+
+    deps += [
+      "//skia",
+      "//ui/color",
+    ]
+  }
+}
+
+source_set("visual_tab_switcher") {
+  sources = [
+    "visual_tab_switcher.cc",
+    "visual_tab_switcher.h",
+  ]
+
+  public_deps = [
+    "//base",
+    "//chrome/browser/ui/tabs:tab_strip_model_observer",
+    "//chrome/browser/ui/thumbnails",
+    "//components/tabs:public",
+    "//ui/events",
+    "//ui/views",
+  ]
+
+  deps = [
+    "//base:i18n",
+    "//chrome/app:generated_resources_grit",
+    "//chrome/browser/profiles:profile",
+    "//chrome/browser/ui:tab_ui_helper",
+    "//chrome/browser/ui/browser_window",
+    "//chrome/browser/ui/color:color_headers",
+    "//chrome/browser/ui/tabs:tab_strip",
+    "//chrome/browser/ui/views/frame:browser_view_header",
+    "//chrome/common:constants",
+    "//components/prefs",
+    "//content/public/browser",
+    "//ui/accessibility:ax_enums_mojo",
+    "//ui/base",
+    "//ui/base/metadata",
+    "//ui/color:color_headers",
+    "//ui/display",
+    "//ui/gfx",
+    "//ui/gfx/geometry",
+    "//url",
+  ]
+}

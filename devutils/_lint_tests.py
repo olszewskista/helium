@@ -3,27 +3,66 @@
 # You can use, redistribute, and/or modify this source code under
 # the terms of the GPL-3.0 license that can be found in the LICENSE file.
 
+import functools
+import sys
+import xml.etree.ElementTree as xml
+from pathlib import Path
+
 from third_party import unidiff
 
-LICENSE_HEADER_IGNORES = ["html", "license", "readme", "deps"]
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'utils'))
+import mount # pylint: disable=wrong-import-order
+import source_rules # pylint: disable=wrong-import-order
+import name_substitution_utils as namesub # pylint: disable=wrong-import-order
+
+sys.path.pop(0)
 
 patches_dir = None
+sources_dir = None
 series = None
 
 
 def _read_text(path):
     with open(patches_dir / path, "r", encoding="utf-8") as f:
-        return filter(str, f.read().splitlines())
+        return filter(str, f.read().split('\n'))
 
 
+@functools.lru_cache(maxsize=None)
 def _read_patch(path):
     return unidiff.PatchSet('\n'.join(_read_text(path)))
 
 
+@functools.lru_cache(maxsize=None)
+def _source_files():
+    return mount.source_files(sources_dir) if sources_dir.is_dir() else []
+
+
+def _read_source(path):
+    with open(sources_dir / path, "r", encoding="utf-8") as f:
+        return f.read()
+
+
+def _new_files():
+    """Yields (origin, path, contents) for files in chromium/ and files that patches add"""
+    for path in _source_files():
+        yield f'{mount.SOURCES_DIR}/', path, _read_source(path)
+
+    for patch in series:
+        if 'helium' not in patch:
+            continue
+
+        for file in _read_patch(patch):
+            if file.is_added_file:
+                lines = (line.value for hunk in file for line in hunk if line.is_added)
+                yield patch, file.path, ''.join(lines)
+
+
 def _init(root):
     global patches_dir
+    global sources_dir
     global series
     patches_dir = root / "patches"
+    sources_dir = root / mount.SOURCES_DIR
     series = set(_read_text("series"))
 
 
@@ -58,63 +97,76 @@ def b_all_patches_have_no_trailing_whitespace():
                    f"{patch} contains trailing whitespace on line {i + 1}"
 
 
-def c_all_new_files_have_license_header():
+def b_all_patches_have_no_text_after_hunks():
     for patch in series:
-        if 'helium' not in patch:
-            continue
+        # drop "\ No newline at end of file" markers so every hunk ends on a numbered line
+        lines = [l for l in _read_text(patch) if not l.startswith('\\')]
+        for file in unidiff.PatchSet('\n'.join(lines)):
+            for hunk in file:
+                end = hunk[-1].diff_line_no
 
-        added_files = filter(lambda f: f.is_added_file, _read_patch(patch))
+                # patch ignores anything past the hunk's declared length, so leftover
+                # lines here usually mean the hunk would be applied truncated
+                assert end == len(lines) or lines[end].startswith('@@ ') \
+                       or [l[:4] for l in lines[end:end + 2]] == ['--- ', '+++ '], \
+                       f"{patch} has text after the hunk at {file.path}:{hunk.target_start}, " \
+                       "is its line count too low?"
 
-        for file in added_files:
-            if any(p in file.path.lower() for p in LICENSE_HEADER_IGNORES):
-                continue
 
-            assert any('terms of the GPL-3.0 license' in str(hunk) for hunk in file), \
-                   f"File {file.path} was added in {patch}, but contains no Helium license header"
+def b_all_patches_keep_newline_at_end_of_file():
+    for patch in series:
+        for file in _read_patch(patch):
+            for hunk in file:
+                # "\ No newline at end of file" applies to the line before it
+                unterminated = {
+                    line.line_type
+                    for line, next_line in zip(hunk, hunk[1:]) if next_line.line_type == '\\'
+                }
+
+                # only fine if the file already ended without a newline upstream
+                assert '+' not in unterminated or '-' in unterminated, \
+                       f"{patch} leaves {file.path} without a newline at the end"
+
+
+def c_all_new_files_have_license_header():
+    for origin, path, text in _new_files():
+        if source_rules.needs_license_header(path):
+            assert source_rules.has_license_header(text), \
+                   f"File {path} in {origin} has no license header in its first lines"
 
 
 def c_all_new_headers_have_correct_guard():
-    for patch in series:
-        if 'helium' not in patch:
+    for origin, path, text in _new_files():
+        if not path.endswith('.h') or source_rules.HELIUM_LICENSE not in text:
             continue
 
-        added_files = filter(lambda f: f.is_added_file and f.path.endswith('.h'),
-                             _read_patch(patch))
+        macro = source_rules.header_guard(path)
+        assert f'#ifndef {macro}\n#define {macro}\n' in text, \
+               f"Header {path} in {origin} has no guard named {macro}"
 
-        for file in added_files:
-            expected_macro_name = file.path.upper() \
-                                  .replace('.', '_') \
-                                  .replace('/', '_') + '_'
 
-            assert len(file) == 1
+def c_source_grit_files_need_no_name_substitution():
+    # they are linked into dev trees, where name substitution would edit them in place
+    for path in _source_files():
+        if not path.endswith(('.grd', '.grdp')):
+            continue
 
-            expected = {
-                "ifndef": f'#ifndef {expected_macro_name}',
-                "define": f'#define {expected_macro_name}'
-            }
+        tree = xml.fromstring(_read_source(path), namesub.get_parser())
+        for message in tree.findall('.//message'):
+            before = xml.tostring(message, encoding='unicode')
+            namesub.replace_grit_message(message)
+            assert before == xml.tostring(message, encoding='unicode'), \
+                   f"{path}: {message.get('name')} would be changed by name substitution, " \
+                   "write the product name as Helium"
 
-            found = {
-                "ifndef": None,
-                "define": None,
-            }
 
-            for _line in file[0]:
-                line = str(_line)
+def d_no_patch_touches_source_files():
+    sources = set(_source_files())
 
-                if expected["ifndef"] in line:
-                    assert found["define"] is None
-                    assert found["ifndef"] is None
-                    found["ifndef"] = line
-                elif expected["define"] in line:
-                    assert found["ifndef"] is not None
-                    assert found["define"] is None
-                    found["define"] = line
-
-            for macro_type, value in found.items():
-                value_print = (value or '(none)').rstrip()
-                assert value == f"+{expected[macro_type]}\n", \
-                       f"Patch {patch} has unexpected {macro_type} in {file.path}:" \
-                       f"{value_print}, expecting: {expected[macro_type]}"
+    for patch in series:
+        for file in _read_patch(patch):
+            assert file.path not in sources, \
+                   f"{patch} touches {file.path}, which is in chromium/; edit the file instead"
 
 
 def d_no_whitespace_only_changes():

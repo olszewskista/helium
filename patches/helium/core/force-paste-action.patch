@@ -1,6 +1,6 @@
 --- a/chrome/app/chrome_command_ids.h
 +++ b/chrome/app/chrome_command_ids.h
-@@ -172,6 +172,7 @@
+@@ -179,6 +179,7 @@
  #define IDC_CUT                         36000
  #define IDC_COPY                        36001
  #define IDC_PASTE                       36003
@@ -8,7 +8,7 @@
  
  // Find-in-page
  #define IDC_FIND                        37000
-@@ -351,6 +352,7 @@
+@@ -358,6 +359,7 @@
  #define IDC_CONTENT_CONTEXT_ROTATECW 50142
  #define IDC_CONTENT_CONTEXT_ROTATECCW 50143
  // Edit items.
@@ -18,7 +18,7 @@
  #define IDC_CONTENT_CONTEXT_PASTE 50152
 --- a/chrome/app/generated_resources.grd
 +++ b/chrome/app/generated_resources.grd
-@@ -1590,6 +1590,9 @@ are declared in tools/grit/grit_args.gni
+@@ -1592,6 +1592,9 @@ are declared in tools/grit/grit_args.gni
            <message name="IDS_PASTE" desc="The text label of the Paste menu item" meaning="'Paste' menu command in sentence case">
              &amp;Paste
            </message>
@@ -28,7 +28,7 @@
            <message name="IDS_DELETE" desc="The text label of the Delete menu item (which deletes selected text without copying to clipboard)">
              &amp;Delete
            </message>
-@@ -1677,6 +1680,9 @@ are declared in tools/grit/grit_args.gni
+@@ -1679,6 +1682,9 @@ are declared in tools/grit/grit_args.gni
            <message name="IDS_PASTE" desc="In Title Case: The text label of the Paste menu item" meaning="'Paste' menu command for Mac">
              &amp;Paste
            </message>
@@ -181,25 +181,6 @@
  // Returns true if the browser window is for a web app or custom tab.
  bool IsWebAppOrCustomTab(const BrowserWindowInterface* browser);
  // Moves the WebContents of a hosted app Browser to a tabbed Browser. Returns
---- a/chrome/browser/ui/browser_shortcuts/browser_shortcut_metadata.cc
-+++ b/chrome/browser/ui/browser_shortcuts/browser_shortcut_metadata.cc
-@@ -82,6 +82,8 @@ std::optional<BrowserShortcutCommandLabe
-       return Label(IDS_SHORTCUT_COMMAND_BACK);
-     case IDC_FORWARD:
-       return Label(IDS_SHORTCUT_COMMAND_FORWARD);
-+    case IDC_FORCE_PASTE:
-+      return Label(IDS_FORCE_PASTE);
-     case IDC_HOME:
-       return Label(IDS_SHORTCUT_COMMAND_HOME);
-     case IDC_RELOAD:
-@@ -312,6 +314,7 @@ std::vector<int> GetBrowserShortcutComma
- 
-   commands.push_back(ShouldUseCopyPageUrlLabel(prefs) ? IDC_DEV_TOOLS_INSPECT
-                                                       : IDC_COPY_URL);
-+  commands.push_back(IDC_FORCE_PASTE);
-   commands.push_back(IDC_DUPLICATE_TAB);
- #if !BUILDFLAG(IS_MAC)
-   commands.push_back(IDC_EXIT);
 --- a/tools/metrics/histograms/metadata/ui/enums.xml
 +++ b/tools/metrics/histograms/metadata/ui/enums.xml
 @@ -452,6 +452,7 @@ chromium-metrics-reviews@google.com.
@@ -212,7 +193,7 @@
  <!-- LINT.ThenChange(//chrome/browser/renderer_context_menu/render_view_context_menu.cc:RenderViewContextMenuItem) -->
 --- a/content/browser/web_contents/web_contents_impl.cc
 +++ b/content/browser/web_contents/web_contents_impl.cc
-@@ -7268,6 +7268,12 @@ void WebContentsImpl::Replace(const std:
+@@ -7272,6 +7272,12 @@ void WebContentsImpl::Replace(const std:
    input_handler->Replace(word);
  }
  

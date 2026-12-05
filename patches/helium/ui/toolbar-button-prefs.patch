@@ -72,7 +72,7 @@
    (*s_allowlist)[::prefs::kCurrentThemeID] = settings_api::PrefType::kString;
 --- a/chrome/browser/ui/actions/chrome_action_id.h
 +++ b/chrome/browser/ui/actions/chrome_action_id.h
-@@ -358,6 +358,9 @@
+@@ -361,6 +361,9 @@
  #define TOOLBAR_PINNABLE_ACTION_IDS \
    E(kActionHome, IDC_HOME) \
    E(kActionForward, IDC_FORWARD) \
@@ -590,7 +590,7 @@
    // The container (and extensions-menu button) should not be visible if we have
 --- a/chrome/app/generated_resources.grd
 +++ b/chrome/app/generated_resources.grd
-@@ -11273,6 +11273,9 @@ Keep your key file in a safe place. You
+@@ -11278,6 +11278,9 @@ Keep your key file in a safe place. You
        <message name="IDS_ACCNAME_FIND" desc="The accessible name for the find button.">
          Find
        </message>
