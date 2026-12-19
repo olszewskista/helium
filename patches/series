@@ -448,9 +448,6 @@ helium/ui/containers/tab-menus.patch
 helium/ui/containers/tab-indicator.patch
 helium/ui/containers/profile-menu.patch
 helium/ui/containers/icons.patch
-helium/core/visual-tab-switcher.patch
-helium/settings/visual-tab-switcher.patch
-helium/ui/visual-tab-switcher.patch
 
 helium/ui/style/colors.patch
 helium/ui/style/metrics.patch
@@ -498,3 +495,7 @@ helium/windows/updater/build-wiring.patch
 helium/windows/updater/register.patch
 helium/windows/updater/helper.patch
 helium/windows/updater/update-notifications.patch
+
+helium/core/visual-tab-switcher.patch
+helium/settings/visual-tab-switcher.patch
+helium/ui/visual-tab-switcher.patch

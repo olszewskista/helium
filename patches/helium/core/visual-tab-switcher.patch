@@ -1,6 +1,6 @@
 --- a/chrome/common/pref_names.h
 +++ b/chrome/common/pref_names.h
-@@ -608,6 +608,17 @@ inline constexpr char kNewTabNextToActiv
+@@ -501,6 +501,17 @@ inline constexpr char kNewTabNextToActiv
  // when cycling through tabs with Ctrl+Tab.
  inline constexpr char kTabCyclingMRU[] = "helium.browser.mru_tab_cycling";
  
@@ -33,7 +33,7 @@
  
 --- a/chrome/browser/extensions/api/settings_private/prefs_util.cc
 +++ b/chrome/browser/extensions/api/settings_private/prefs_util.cc
-@@ -324,6 +324,10 @@ const PrefsUtil::TypedPrefMap& PrefsUtil
+@@ -325,6 +325,10 @@ const PrefsUtil::TypedPrefMap& PrefsUtil
        settings_api::PrefType::kBoolean;
    (*s_allowlist)[::prefs::kTabCyclingMRU] =
        settings_api::PrefType::kBoolean;
@@ -74,9 +74,9 @@
    // Selects the last tab in the tab strip.
    void SelectLastTab(
        TabStripUserGestureDetails detail = TabStripUserGestureDetails(
-@@ -1541,8 +1553,8 @@ class TabStripModel {
-   // session.
-   bool had_pinned_tabs_in_focus_session_ = false;
+@@ -1621,8 +1633,8 @@ class TabStripModel {
+   // `TakeEphemeralGroupRemovalLock()`).
+   std::optional<tab_groups::TabGroupId> locked_ephemeral_group_;
  
 -  // List of tabs for MRU cycling
 -  std::vector<int> mru_cycle_list_;
@@ -87,7 +87,7 @@
  };
 --- a/chrome/browser/ui/tabs/tab_strip_model.cc
 +++ b/chrome/browser/ui/tabs/tab_strip_model.cc
-@@ -1956,13 +1956,34 @@ void TabStripModel::CloseSelectedTabs()
+@@ -2056,13 +2056,34 @@ void TabStripModel::CloseSelectedTabs()
  }
  
  void TabStripModel::SelectNextTab(TabStripUserGestureDetails detail) {
@@ -123,15 +123,16 @@
  void TabStripModel::SelectLastTab(TabStripUserGestureDetails detail) {
    if (!empty()) {
      ActivateTab(*rbegin(), detail);
-@@ -4646,23 +4667,41 @@ void TabStripModel::SelectRelativeTabCyc
+@@ -4960,27 +4981,41 @@ void TabStripModel::SelectRelativeTabCyc
  
  void TabStripModel::SelectMRUTab(TabRelativeDirection direction,
                                   TabStripUserGestureDetails detail) {
--  if (mru_cycle_list_.empty()) {
+-  if (empty()) {
 +  if (count() < 2) {
-+    return;
-+  }
-+
+     return;
+   }
+ 
+-  if (mru_cycle_list_.empty()) {
 +  // Drop handles for tabs that were closed or detached mid-cycle.
 +  std::erase_if(mru_cycle_list_, [this](tabs::TabHandle handle) {
 +    tabs::TabInterface* tab = handle.Get();
@@ -173,7 +174,7 @@
  
      if (BrowserView* browser_view =
              BrowserView::GetBrowserViewForBrowser(browser)) {
-@@ -4678,7 +4717,12 @@ void TabStripModel::SelectMRUTab(TabRela
+@@ -4996,7 +5031,12 @@ void TabStripModel::SelectMRUTab(TabRela
                  mru_cycle_list_.rend());
    }
  
@@ -187,9 +188,9 @@
  }
  
  void TabStripModel::StopMRUCycling() {
-@@ -4703,27 +4747,14 @@ void TabStripModel::SelectRelativeTab(Ta
-   // confident it won't be triggered.
-   DCHECK(!start_group.has_value() || !IsGroupCollapsed(start_group.value()));
+@@ -5013,27 +5053,14 @@ void TabStripModel::SelectRelativeTab(Ta
+ 
+   const int start_index = active_index();
  
 -  std::optional<tab_groups::TabGroupId> focused_group = GetFocusedGroup();
    const int delta = direction == TabRelativeDirection::kNext ? 1 : -1;
@@ -219,7 +220,7 @@
  }
 --- a/chrome/browser/ui/browser_commands.h
 +++ b/chrome/browser/ui/browser_commands.h
-@@ -152,6 +152,14 @@ void SelectPreviousTab(
+@@ -156,6 +156,14 @@ void SelectPreviousTab(
      BrowserWindowInterface* browser,
      TabStripUserGestureDetails gesture_detail = TabStripUserGestureDetails(
          TabStripUserGestureDetails::GestureType::kOther));
@@ -236,7 +237,7 @@
      BrowserWindowInterface* browser,
 --- a/chrome/browser/ui/browser_commands.cc
 +++ b/chrome/browser/ui/browser_commands.cc
-@@ -1592,6 +1592,18 @@ void SelectPreviousTab(BrowserWindowInte
+@@ -1594,6 +1594,18 @@ void SelectPreviousTab(BrowserWindowInte
    browser->GetTabStripModel()->SelectPreviousTab(gesture_detail);
  }
  
@@ -257,7 +258,7 @@
           browser->GetProfile()->GetPrefs()->GetBoolean(prefs::kCtrlTabMru);
 --- a/chrome/browser/ui/browser_command_controller.cc
 +++ b/chrome/browser/ui/browser_command_controller.cc
-@@ -832,11 +832,11 @@ void BrowserCommandController::HandleCom
+@@ -834,11 +834,11 @@ void BrowserCommandController::HandleCom
                            TabStripUserGestureDetails::GestureType::kKeyboard,
                            time_stamp));
        } else {
@@ -274,7 +275,7 @@
        }
        break;
      case IDC_CYCLE_TO_PREV_TAB:
-@@ -847,8 +847,8 @@ void BrowserCommandController::HandleCom
+@@ -849,8 +849,8 @@ void BrowserCommandController::HandleCom
                            TabStripUserGestureDetails::GestureType::kKeyboard,
                            time_stamp));
        } else {
@@ -287,7 +288,7 @@
                            time_stamp));
 --- a/chrome/browser/ui/browser_actions.cc
 +++ b/chrome/browser/ui/browser_actions.cc
-@@ -2878,8 +2878,8 @@ void BrowserActions::InitializeToolbarAn
+@@ -2921,8 +2921,8 @@ void BrowserActions::InitializeToolbarAn
                    chrome::CycleToMruTab(bwi);
                  } else {
                    base::RecordAction(
@@ -298,7 +299,7 @@
                  }
                },
                bwi))
-@@ -2897,8 +2897,8 @@ void BrowserActions::InitializeToolbarAn
+@@ -2940,8 +2940,8 @@ void BrowserActions::InitializeToolbarAn
                    chrome::CycleToMruTab(bwi);
                  } else {
                    base::RecordAction(

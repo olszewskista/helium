@@ -1,6 +1,6 @@
 --- a/chrome/app/generated_resources.grd
 +++ b/chrome/app/generated_resources.grd
-@@ -1926,6 +1926,9 @@ are declared in tools/grit/grit_args.gni
+@@ -1841,6 +1841,9 @@ are declared in tools/grit/grit_args.gni
        <message name="IDS_SHORTCUT_COMMAND_CYCLE_TO_PREV_TAB" desc="Command name shown on the Settings shortcuts page for cycling to the previous tab (respecting MRU order and the visual tab switcher).">
          Cycle to previous tab
        </message>
@@ -480,7 +480,7 @@
  content::RenderWidgetHostView* ThumbnailTabHelper::GetView() {
 --- a/chrome/browser/ui/views/frame/BUILD.gn
 +++ b/chrome/browser/ui/views/frame/BUILD.gn
-@@ -898,6 +898,7 @@ source_set("browser_view") {
+@@ -904,6 +904,7 @@ source_set("browser_view") {
      "//chrome/browser/ui/views/global_media_controls",
      "//chrome/browser/ui/views/hats",
      "//chrome/browser/ui/views/helium:native_frame_materials",
@@ -490,7 +490,7 @@
      "//chrome/browser/ui/views/interaction:impl",
 --- a/chrome/browser/ui/views/frame/browser_view.h
 +++ b/chrome/browser/ui/views/frame/browser_view.h
-@@ -110,6 +110,7 @@ class TopContainerView;
+@@ -107,6 +107,7 @@ class TopContainerView;
  class TopControlsSlideController;
  class TopControlsSlideControllerTest;
  class VerticalTabStripRegionView;
@@ -498,7 +498,7 @@
  class WebAppFrameToolbarView;
  
  namespace gfx {
-@@ -617,6 +618,8 @@ class BrowserView : public BrowserWindow
+@@ -605,6 +606,8 @@ class BrowserView : public BrowserWindow
    void ShowUpdateChromeDialog() override;
    void StartTabCycling();
    void StopTabCycling();
@@ -507,14 +507,14 @@
    void ShowIntentPickerBubble(
        std::vector<apps::IntentPickerAppInfo> app_info,
        bool show_stay_in_chrome,
-@@ -1498,6 +1501,7 @@ class BrowserView : public BrowserWindow
+@@ -1453,6 +1456,7 @@ class BrowserView : public BrowserWindow
        tab_strip_web_apps_reparented_state_;
  
    std::unique_ptr<TabCyclingEventHandler> tab_cycling_event_handler_;
 +  std::unique_ptr<VisualTabSwitcher> visual_tab_switcher_;
  
-   // Zen mode state.
-   std::unique_ptr<views::EventMonitor> zen_mode_event_monitor_;
+   ZenModeController zen_mode_{*this};
+ 
 --- a/chrome/browser/ui/views/frame/browser_view.cc
 +++ b/chrome/browser/ui/views/frame/browser_view.cc
 @@ -198,6 +198,7 @@
@@ -525,7 +525,7 @@
  #include "chrome/browser/ui/views/incognito_clear_browsing_data_dialog.h"
  #include "chrome/browser/ui/views/incognito_clear_browsing_data_dialog_coordinator.h"
  #include "chrome/browser/ui/views/infobars/infobar_container_view.h"
-@@ -960,11 +961,14 @@ class TabCyclingEventHandler : public ui
+@@ -950,11 +951,14 @@ class TabCyclingEventHandler : public ui
   private:
    // ui::EventObserver overrides:
    void OnEvent(const ui::Event& event) override {
@@ -545,8 +545,8 @@
      }
  
      if (event.type() == ui::EventType::kMousePressed) {
-@@ -1020,6 +1024,46 @@ void BrowserView::StopTabCycling() {
-   browser()->tab_strip_model()->StopMRUCycling();
+@@ -1010,6 +1014,46 @@ void BrowserView::StopTabCycling() {
+   browser()->GetTabStripModel()->StopMRUCycling();
  }
  
 +bool BrowserView::MaybeShowVisualTabSwitcher(int command_id,
@@ -592,7 +592,7 @@
  ///////////////////////////////////////////////////////////////////////////////
  // BrowserView, public:
  
-@@ -1272,6 +1316,7 @@ BrowserView::~BrowserView() {
+@@ -1237,6 +1281,7 @@ BrowserView::~BrowserView() {
    SetLayoutManager(nullptr);
  
    tab_search_bubble_host_.reset();
@@ -600,7 +600,7 @@
  
    global_error_observation_.Reset();
  
-@@ -6124,6 +6169,13 @@ bool BrowserView::AcceleratorPressed(con
+@@ -5676,6 +5721,13 @@ bool BrowserView::AcceleratorPressed(con
  
    UpdateAcceleratorMetrics(accelerator, command_id);
  
@@ -616,7 +616,7 @@
          browsing_data_important_sites_util::
 --- a/chrome/browser/ui/views/frame/browser_native_widget_mac.mm
 +++ b/chrome/browser/ui/views/frame/browser_native_widget_mac.mm
-@@ -667,6 +667,14 @@ bool BrowserNativeWidgetMac::ExecuteComm
+@@ -551,6 +551,14 @@ bool BrowserNativeWidgetMac::ExecuteComm
  
    BrowserWindowInterface* browser = browser_view_->browser();
  
