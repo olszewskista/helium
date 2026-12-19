@@ -49,6 +49,8 @@ constexpr const char kHeliumSplitClientHelloCommandLine[] =
     "helium-split-clienthello";
 
 constexpr const char kHeliumUnifiedTabStripCommandLine[] = "unified-tab-strip";
+constexpr const char kVisualTabSwitcherMaxTabsCommandLine[] =
+    "visual-tab-switcher-max-tabs";
 
 constexpr const char kHeliumNativeFrameMaterialsCommandLine[] =
     "helium-native-frame-materials";

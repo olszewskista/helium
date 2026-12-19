@@ -17,6 +17,21 @@ export class AppearanceBehaviorPageElement extends PolymerElement {
   static get template() {
     return getTemplate();
   }
+
+  static get properties() {
+    return {
+      visualTabSwitcherEnabled_: {
+        type: Boolean,
+        value: true,
+      },
+    };
+  }
+
+  declare private visualTabSwitcherEnabled_: boolean;
+
+  private onVisualTabSwitcherChanged_(e: CustomEvent<{value: boolean}>) {
+    this.visualTabSwitcherEnabled_ = e.detail.value;
+  }
 }
 
 declare global {

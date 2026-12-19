@@ -1,4 +1,8 @@
-<style include="cr-shared-style settings-shared"></style>
+<style include="cr-shared-style settings-shared">
+  .indented-toggle {
+    padding-inline-start: calc(var(--cr-section-padding) + 16px);
+  }
+</style>
 <settings-section page-title="$i18n{behaviorPageTitle}">
 
   <settings-toggle-button id="newTabNextToActive"
@@ -9,6 +13,18 @@
   <settings-toggle-button class="hr" id="tabCyclingMRU"
       pref-key="helium.browser.mru_tab_cycling"
       label="$i18n{cycleTabsInMRUOrder}">
+  </settings-toggle-button>
+
+  <settings-toggle-button class="hr" id="visualTabSwitcher"
+      pref-key="helium.browser.visual_tab_switcher"
+      label="$i18n{visualTabSwitcher}"
+      on-checked-changed="onVisualTabSwitcherChanged_">
+  </settings-toggle-button>
+
+  <settings-toggle-button class="indented-toggle" id="visualTabSwitcherList"
+      pref-key="helium.browser.visual_tab_switcher_list"
+      label="$i18n{visualTabSwitcherList}"
+      disabled="[[!visualTabSwitcherEnabled_]]">
   </settings-toggle-button>
 
   <settings-toggle-button class="hr" id="shiftRightClickContextMenu"

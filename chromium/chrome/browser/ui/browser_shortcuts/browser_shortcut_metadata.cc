@@ -131,11 +131,13 @@ std::optional<BrowserShortcutCommandLabel> GetBrowserShortcutCommandLabel(
     case IDC_RESTORE_TAB:
       return Label(IDS_RESTORE_TAB);
     case IDC_SELECT_NEXT_TAB:
-    case IDC_CYCLE_TO_NEXT_TAB:
       return Label(IDS_SHORTCUT_COMMAND_SELECT_NEXT_TAB);
+    case IDC_CYCLE_TO_NEXT_TAB:
+      return Label(IDS_SHORTCUT_COMMAND_CYCLE_TO_NEXT_TAB);
     case IDC_SELECT_PREVIOUS_TAB:
-    case IDC_CYCLE_TO_PREV_TAB:
       return Label(IDS_SHORTCUT_COMMAND_SELECT_PREVIOUS_TAB);
+    case IDC_CYCLE_TO_PREV_TAB:
+      return Label(IDS_SHORTCUT_COMMAND_CYCLE_TO_PREV_TAB);
     case IDC_SELECT_LAST_TAB:
       return Label(IDS_SHORTCUT_COMMAND_SELECT_LAST_TAB);
     case IDC_SELECT_TAB_0:

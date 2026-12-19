@@ -102,6 +102,14 @@
      "bookmark star, page zoom, PWA install/open, local file access, and more. "
      "Important actions and indicators will be missing. Helium flag.",
      kOsDesktop, FEATURE_VALUE_TYPE(features::kHeliumHidePageActions)},
+    {helium::kVisualTabSwitcherMaxTabsCommandLine,
+     "Visual tab switcher maximum tabs",
+     "Limits the number of tabs shown in the horizontal visual tab switcher "
+     "thumbnail strip. Set to -1 (default) to show all open tabs in a "
+     "scrollable strip, or a number >= 2 to show only the most recent tabs. "
+     "Helium flag.",
+     kOsDesktop,
+     STRING_VALUE_TYPE(helium::kVisualTabSwitcherMaxTabsCommandLine, "-1")},
     {helium::kHeliumUnifiedTabStripCommandLine,
      "Scrollable horizontal tab strip",
      "Enables the unified tab strip, which scrolls horizontal tabs when they "
