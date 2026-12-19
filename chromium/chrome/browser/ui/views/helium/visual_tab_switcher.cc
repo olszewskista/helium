@@ -95,12 +95,15 @@ constexpr int kFooterTopMargin = 12;
 
 // Vertical list + preview layout constants.
 constexpr int kListPaneWidth = 320;
-constexpr int kListMaxHeight = 420;
-constexpr int kListRowHeight = 40;
+constexpr int kListMaxHeight = 480;
+constexpr int kListRowMinHeight = 40;
+constexpr int kListRowBorderThickness = 1;
+constexpr int kListRowVerticalPad = 4;
 constexpr int kListRowSpacing = 2;
 constexpr int kListRowCornerRadius = 8;
 constexpr int kListRowHorizontalPad = 10;
 constexpr int kListPaneGap = 16;
+constexpr int kListPreviewPaneSpacing = 10;
 constexpr int kListPreviewWidth = 360;
 constexpr int kListPreviewHeight = 225;  // 16:10 aspect ratio
 constexpr int kListPreviewCornerRadius = 10;
@@ -487,14 +490,16 @@ class VisualTabSwitcher::TabListItemView : public views::Button {
         index_(index),
         handle_(handle) {
     SetFocusBehavior(FocusBehavior::NEVER);
-    SetPreferredSize(gfx::Size(kListPaneWidth, kListRowHeight));
     GetViewAccessibility().SetName(title);
 
     auto* layout = SetLayoutManager(std::make_unique<views::BoxLayout>(
         views::BoxLayout::Orientation::kHorizontal,
-        gfx::Insets::VH(0, kListRowHorizontalPad), 10));
+        gfx::Insets::VH(kListRowVerticalPad, kListRowHorizontalPad), 10));
     layout->set_cross_axis_alignment(
         views::BoxLayout::CrossAxisAlignment::kCenter);
+    layout->set_minimum_cross_axis_size(kListRowMinHeight -
+                                        2 * (kListRowVerticalPad +
+                                             kListRowBorderThickness));
 
     auto icon = std::make_unique<views::ImageView>();
     icon->SetImage(favicon);
@@ -565,8 +570,10 @@ class VisualTabSwitcher::TabListItemView : public views::Button {
     const bool hovered = GetState() == STATE_HOVERED || GetState() == STATE_PRESSED;
     if (selected_) {
       SetBackground(views::CreateRoundedRectBackground(
-          ui::kColorSysStateHoverOnSubtle, kListRowCornerRadius, 1));
-      SetBorder(views::CreateRoundedRectBorder(1, kListRowCornerRadius,
+          ui::kColorSysStateHoverOnSubtle, kListRowCornerRadius,
+          kListRowBorderThickness));
+      SetBorder(views::CreateRoundedRectBorder(kListRowBorderThickness,
+                                               kListRowCornerRadius,
                                                ui::kColorSysPrimary));
       title_label_->SetFontList(
           views::Label::GetDefaultFontList().DeriveWithWeight(
@@ -574,11 +581,11 @@ class VisualTabSwitcher::TabListItemView : public views::Button {
     } else if (hovered) {
       SetBackground(views::CreateRoundedRectBackground(
           ui::kColorSysStateHoverOnSubtle, kListRowCornerRadius));
-      SetBorder(views::CreateEmptyBorder(1));
+      SetBorder(views::CreateEmptyBorder(kListRowBorderThickness));
       title_label_->SetFontList(views::Label::GetDefaultFontList());
     } else {
       SetBackground(nullptr);
-      SetBorder(views::CreateEmptyBorder(1));
+      SetBorder(views::CreateEmptyBorder(kListRowBorderThickness));
       title_label_->SetFontList(views::Label::GetDefaultFontList());
     }
   }
@@ -1085,7 +1092,8 @@ void VisualTabSwitcher::BuildListUI(views::View* root) {
   preview_pane->SetPreferredSize(gfx::Size(kListPreviewWidth, 0));
   auto* preview_layout =
       preview_pane->SetLayoutManager(std::make_unique<views::BoxLayout>(
-          views::BoxLayout::Orientation::kVertical, gfx::Insets(), 10));
+          views::BoxLayout::Orientation::kVertical, gfx::Insets(),
+          kListPreviewPaneSpacing));
   preview_layout->set_cross_axis_alignment(
       views::BoxLayout::CrossAxisAlignment::kStretch);
 
@@ -1189,13 +1197,23 @@ void VisualTabSwitcher::PositionWidget() {
     const gfx::Size row_pref = items_container_->GetPreferredSize();
     const int avail_strip_width = std::max(kCardWidth, max_width - 2 * kPopupPadding);
     const int strip_width = std::min(row_pref.width(), avail_strip_width);
-    const int scrollbar_pad = row_pref.width() > avail_strip_width ? 12 : 0;
+    const int scrollbar_pad = row_pref.width() > avail_strip_width
+                                  ? scroll_view_->GetScrollBarLayoutHeight()
+                                  : 0;
     scroll_view_->SetPreferredSize(
         gfx::Size(strip_width, row_pref.height() + scrollbar_pad));
-  } else if (list_mode_ && scroll_view_) {
-    const int list_height = std::min(
-        kListMaxHeight,
-        std::max(kListPreviewHeight + 60, max_height - 2 * kPopupPadding));
+  } else if (list_mode_ && scroll_view_ && items_container_) {
+    int preview_pane_height = kListPreviewHeight + 2 * kListPreviewPaneSpacing;
+    if (footer_title_label_ && footer_counter_label_) {
+      preview_pane_height += 2 * footer_title_label_->GetLineHeight() +
+                             footer_counter_label_->GetLineHeight();
+    }
+    const int max_list_height =
+        std::max(preview_pane_height,
+                 std::min(kListMaxHeight, max_height - 2 * kPopupPadding));
+    const int list_height =
+        std::clamp(items_container_->GetHeightForWidth(kListPaneWidth),
+                   preview_pane_height, max_list_height);
     scroll_view_->ClipHeightTo(0, list_height);
     scroll_view_->SetPreferredSize(gfx::Size(kListPaneWidth, list_height));
   }
